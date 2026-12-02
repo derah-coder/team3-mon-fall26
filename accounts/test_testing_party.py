@@ -190,6 +190,15 @@ class ProfileLimitsTests(TestCase):
         self.assertContains(response, 'js/char-count.js')
         self.assertContains(response, 'js/profile-photo.js')
 
+    def test_bio_line_breaks_count_once_like_the_character_count(self):
+        # Browsers send each line break as \r\n; char-count.js counts it once, so the server must too.
+        bio = 'Pickup soccer\r\n' * 30 + 'x' * 70  # 490 characters with \n, 520 with \r\n
+
+        response = self.client.post(reverse('edit_profile'), {'display_username': 'runner', 'bio': bio})
+
+        self.assertRedirects(response, reverse('public_profile', kwargs={'username': 'runner'}))
+        self.assertEqual(Profile.objects.get(user=self.user).bio, bio.replace('\r\n', '\n'))
+
     def test_sport_summary_text_has_its_own_element(self):
         response = self.client.get(reverse('edit_profile'))
 
