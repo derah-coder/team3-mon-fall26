@@ -141,6 +141,28 @@ class AdminEmailTests(AdminAccessTestCase):
         self.assertEqual(self.participant.username, 'player')
         self.assertFalse(User.objects.filter(username='.').exists())
 
+    def test_admin_add_form_still_creates_accounts(self):
+        # AccountCreationForm calls super().clean_username(), which UserCreationForm provides.
+        self.client.force_login(self.superuser)
+
+        response = self.client.post(
+            reverse('admin:auth_user_add'),
+            {'username': 'new.player', 'usable_password': 'false', 'password1': '', 'password2': ''},
+        )
+
+        created = User.objects.get(username='new.player')
+        self.assertRedirects(response, reverse('admin:auth_user_change', args=[created.pk]))
+
+    def test_admin_add_form_still_refuses_a_username_taken_in_another_case(self):
+        self.client.force_login(self.superuser)
+
+        response = self.client.post(
+            reverse('admin:auth_user_add'),
+            {'username': 'PLAYER', 'usable_password': 'false', 'password1': '', 'password2': ''},
+        )
+
+        self.assertContains(response, 'A user with that username already exists.')
+
     def test_admin_can_still_change_an_email_to_a_free_one(self):
         self.client.force_login(self.superuser)
 
